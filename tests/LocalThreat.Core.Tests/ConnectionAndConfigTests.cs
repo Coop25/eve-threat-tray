@@ -1,0 +1,71 @@
+using System.Security.Cryptography;
+using LocalThreat.Core;
+
+namespace LocalThreat.Core.Tests;
+
+public sealed class ConnectionAndConfigTests : IDisposable
+{
+    private sealed class Xor(byte key) : ISecretProtector
+    {
+        public byte[] Protect(byte[] plain) => [key, .. plain.Select(b => (byte)(b ^ key))];
+        public byte[] Unprotect(byte[] s) => s[0] == key ? [.. s.Skip(1).Select(b => (byte)(b ^ key))] : throw new CryptographicException();
+    }
+
+    private readonly string _dir = Directory.CreateTempSubdirectory("ltcfg").FullName;
+    public void Dispose() => Directory.Delete(_dir, true);
+
+    [Fact]
+    public void Parses_the_profile_pages_string()
+    {
+        Assert.True(Connection.TryParse(" local-threat:v1:https://threat.example.com/api/v1/scans#abc_DEF-1\r\n", out var c));
+        Assert.Equal("https://threat.example.com/api/v1/scans", c.Endpoint.AbsoluteUri);
+        Assert.Equal("abc_DEF-1", c.Token);
+        Assert.Equal("threat.example.com", c.Host);
+        Assert.Equal("https://threat.example.com/", c.Page.AbsoluteUri);
+        Assert.DoesNotContain("abc_DEF-1", $"{c}");
+        Assert.True(Connection.TryParse("local-threat:v1:http://localhost:8080/api/v1/scans#t", out _));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("abc_DEF-1")]
+    [InlineData("local-threat:v1:http://threat.example.com/api/v1/scans#t")]
+    [InlineData("local-threat:v1:https://threat.example.com/api/v1/scans#")]
+    [InlineData("local-threat:v1:https://threat.example.com/api/v1/scans")]
+    [InlineData("local-threat:v1:https://threat.example.com/api/v1/scans#a b")]
+    [InlineData("local-threat:v2:https://threat.example.com/api/v1/scans#t")]
+    [InlineData("local-threat:v1:file:///c:/x#t")]
+    public void Refuses_other_strings(string? text) => Assert.False(Connection.TryParse(text, out _));
+
+    [Fact]
+    public void Config_round_trips_with_the_token_encrypted()
+    {
+        Connection.TryParse("local-threat:v1:https://threat.example.com/api/v1/scans#supersecret", out var conn);
+        var store = new ConfigStore(_dir, new Xor(7));
+        store.Save(new AppConfig { Connection = conn, AutoSend = false, Hotkey = "F9", Paused = "Token rejected" });
+        Assert.DoesNotContain("supersecret", File.ReadAllText(Path.Combine(_dir, "config.json")));
+        var c = store.Load();
+        Assert.Equal(conn, c.Connection);
+        Assert.False(c.AutoSend);
+        Assert.True(c.HotkeySend);
+        Assert.Equal("F9", c.Hotkey);
+        Assert.Equal("Token rejected", c.Paused);
+
+        var other = new ConfigStore(_dir, new Xor(9)).Load(); // another PC: token unreadable
+        Assert.Null(other.Connection);
+        Assert.Equal("F9", other.Hotkey);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("null")]
+    [InlineData("{\"auto_send\": \"yes\"}")]
+    [InlineData("{\"token\": \"***\", \"endpoint\": 5}")]
+    public void Corrupt_config_starts_fresh(string json)
+    {
+        File.WriteAllText(Path.Combine(_dir, "config.json"), json);
+        var c = new ConfigStore(_dir, new Xor(7)).Load();
+        Assert.Null(c.Connection);
+        Assert.True(c.AutoSend);
+    }
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalThreat.App/LocalThreat.App.csproj" />
+    <Project Path="src/LocalThreat.Core/LocalThreat.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LocalThreat.Core.Tests/LocalThreat.Core.Tests.csproj" />
+  </Folder>
+</Solution>
