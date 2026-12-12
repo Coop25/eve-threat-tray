@@ -162,6 +162,7 @@
                 <Border Style="{StaticResource Row}"><CheckBox x:Name="CloseSwitch" Content="Closing hides to the tray" Click="OnAppSetting"/></Border>
                 <Border Style="{StaticResource Row}"><CheckBox x:Name="PageSwitch" Content="Open the scan page if it isn't open" Click="OnAppSetting"/></Border>
                 <Border Style="{StaticResource Row}"><CheckBox x:Name="NotifySwitch" Content="Notify on every send" Click="OnAppSetting"/></Border>
+                <Border Style="{StaticResource Row}"><CheckBox x:Name="ClearSwitch" Content="Clear the clipboard after sending" Click="OnAppSetting"/></Border>
               </StackPanel>
             </Border>
 

@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         CloseSwitch.IsChecked = config.CloseToTray;
         PageSwitch.IsChecked = config.OpenPage;
         NotifySwitch.IsChecked = config.NotifyEverySend;
+        ClearSwitch.IsChecked = config.ClearClipboard;
         LogsStatus.Text = _app.ChatLogs.Found ? "Found" : "Not found";
         LogsStatus.Foreground = Brush(_app.ChatLogs.Found ? "Text" : "Caution");
         LogsFolder.Text = _app.ChatLogs.Folder;
@@ -189,6 +190,7 @@ public partial class MainWindow : Window
         _app.Config.CloseToTray = CloseSwitch.IsChecked == true;
         _app.Config.OpenPage = PageSwitch.IsChecked == true;
         _app.Config.NotifyEverySend = NotifySwitch.IsChecked == true;
+        _app.Config.ClearClipboard = ClearSwitch.IsChecked == true;
         _app.SaveAndRefresh();
     }
 

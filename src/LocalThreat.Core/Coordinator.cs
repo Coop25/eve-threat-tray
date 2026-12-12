@@ -20,7 +20,7 @@ public sealed record RecentScan(DateTimeOffset At, int Names, string? System, st
 public sealed class Coordinator
 {
     private const int MaxRecent = 5;
-    private static readonly TimeSpan DedupFor = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DedupFor = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan CorrectFor = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan CorrectEvery = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan ReopenAfter = TimeSpan.FromMinutes(10);
@@ -53,6 +53,8 @@ public sealed class Coordinator
     public event Action? ConfigChanged;
     public event Action<string>? Notify;
     public event Action<Uri>? OpenPage;
+    /// <summary>This text reached the server.</summary>
+    public event Action<string>? Sent;
 
     public void Connect(Connection connection)
     {
@@ -145,7 +147,8 @@ public sealed class Coordinator
         var now = _time.GetUtcNow();
         _recent.Insert(0, new RecentScan(now, request.Names, request.System, request.Character, result.Ok ? null : result.Message));
         if (_recent.Count > MaxRecent) _recent.RemoveAt(MaxRecent);
-        if (!result.Ok) _sent.Remove(Key(request));
+        if (result.Ok) Sent?.Invoke(request.Text);
+        else _sent.Remove(Key(request));
 
         var wasUnreachable = Unreachable;
         Unreachable = result.Status == SendStatus.Unreachable;

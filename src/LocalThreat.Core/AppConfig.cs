@@ -19,6 +19,8 @@ public sealed class AppConfig
     public bool CloseToTray { get; set; } = true;
     public bool OpenPage { get; set; } = true;
     public bool NotifyEverySend { get; set; }
+    /// <summary>Empty the clipboard once its list was sent.</summary>
+    public bool ClearClipboard { get; set; }
     /// <summary>Chosen chat log folder; null means EVE's default.</summary>
     public string? ChatLogFolder { get; set; }
 }
@@ -27,7 +29,7 @@ public sealed class AppConfig
 public sealed class ConfigStore(string dir, ISecretProtector protector)
 {
     private sealed record Stored(string? Endpoint, string? Token, string? Paused, bool? AutoSend, bool? HotkeySend,
-        string? Hotkey, bool? CloseToTray, bool? OpenPage, bool? NotifyEverySend, string? ChatLogFolder);
+        string? Hotkey, bool? CloseToTray, bool? OpenPage, bool? NotifyEverySend, bool? ClearClipboard, string? ChatLogFolder);
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -51,6 +53,7 @@ public sealed class ConfigStore(string dir, ISecretProtector protector)
         c.CloseToTray = s.CloseToTray ?? c.CloseToTray;
         c.OpenPage = s.OpenPage ?? c.OpenPage;
         c.NotifyEverySend = s.NotifyEverySend ?? c.NotifyEverySend;
+        c.ClearClipboard = s.ClearClipboard ?? c.ClearClipboard;
         c.ChatLogFolder = s.ChatLogFolder;
         if (s.Token is null) return c;
         try
@@ -85,7 +88,7 @@ public sealed class ConfigStore(string dir, ISecretProtector protector)
         var token = c.Connection is null ? null
             : Convert.ToBase64String(protector.Protect(System.Text.Encoding.UTF8.GetBytes(c.Connection.Token)));
         var s = new Stored(c.Connection?.Endpoint.AbsoluteUri, token, c.Paused, c.AutoSend, c.HotkeySend, c.Hotkey,
-            c.CloseToTray, c.OpenPage, c.NotifyEverySend, c.ChatLogFolder);
+            c.CloseToTray, c.OpenPage, c.NotifyEverySend, c.ClearClipboard, c.ChatLogFolder);
         var tmp = FilePath + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(s, Json));
         File.Move(tmp, FilePath, overwrite: true);

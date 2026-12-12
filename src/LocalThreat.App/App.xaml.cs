@@ -1,5 +1,4 @@
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
@@ -70,9 +69,9 @@ public partial class App : Application
         {
             // Not even read unless it could be sent.
             if (Config.AutoSend && Config.Connection is not null && Config.Paused is null)
-                Coordinator.OnCopy(await MessageWindow.ReadTextAsync());
+                Coordinator.OnCopy(await ReadClipboardAsync());
         };
-        _messages.HotkeyPressed += async () => Coordinator.OnHotkey(await MessageWindow.ReadTextAsync());
+        _messages.HotkeyPressed += async () => Coordinator.OnHotkey(await ReadClipboardAsync());
 
         _tray = new Tray();
         _tray.Open += ShowWindow;
@@ -85,6 +84,10 @@ public partial class App : Application
         {
             _log.Write("notice: " + m);
             _tray.Notify(m);
+        };
+        Coordinator.Sent += async text =>
+        {
+            if (Config.ClearClipboard) await ClipboardText.ClearIfAsync(text);
         };
         Coordinator.OpenPage += u => Shell.Open(u.AbsoluteUri);
         Coordinator.ConfigChanged += Save;
@@ -114,6 +117,13 @@ public partial class App : Application
         if (!e.Args.Contains("--hidden")) ShowWindow();
     }
 
+    private async Task<string?> ReadClipboardAsync()
+    {
+        var read = await ClipboardText.ReadAsync();
+        if (read.Busy) _log.Write("another program kept the clipboard open; a copy was missed");
+        return read.Text;
+    }
+
     private static string DefaultChatLogFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "EVE", "logs", "Chatlogs");
 
@@ -136,19 +146,13 @@ public partial class App : Application
     /// <summary>Connects from the clipboard; returns what went wrong, or null.</summary>
     internal async Task<string?> ConnectFromClipboardAsync()
     {
-        var text = await MessageWindow.ReadTextAsync();
+        var text = await ReadClipboardAsync();
         if (!Connection.TryParse(text, out var connection))
             return text?.TrimStart().StartsWith(Connection.Prefix, StringComparison.Ordinal) == true
                 ? "That connection string can't be used. The server's address must start with https://."
                 : "The clipboard has no connection string. On your server's Profile page, press Copy for desktop app next to a new token, or fill in the address and token here.";
         Coordinator.Connect(connection);
-        try
-        {
-            if (System.Windows.Clipboard.GetText() == text) System.Windows.Clipboard.Clear();
-        }
-        catch (ExternalException)
-        {
-        }
+        await ClipboardText.ClearIfAsync(text!);
         return null;
     }
 

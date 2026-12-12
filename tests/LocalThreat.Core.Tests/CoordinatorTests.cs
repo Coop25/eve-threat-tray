@@ -88,17 +88,17 @@ public class CoordinatorTests
     }
 
     [Fact]
-    public void The_same_copy_goes_out_once_in_30_seconds_unless_the_system_changed()
+    public void The_same_copy_goes_out_once_in_5_seconds_unless_the_system_changed()
     {
         var w = new World();
         w.C.OnCopy(VexasLocal);
         w.C.OnCopy(VexasLocal);
         Assert.Single(w.Sent);
-        w.Pass(10);
+        w.Pass(2);
         w.Systems["Vexa Morrow"] = new("Kedama", default);
         w.C.OnCopy(VexasLocal);
         Assert.Equal(2, w.Sent.Count);
-        w.Pass(30);
+        w.Pass(5);
         w.C.OnCopy(VexasLocal);
         Assert.Equal(3, w.Sent.Count);
     }
@@ -113,6 +113,19 @@ public class CoordinatorTests
         w.C.OnCopy(VexasLocal);
         Assert.Equal(2, w.Sent.Count);
         Assert.False(w.C.Unreachable);
+    }
+
+    [Fact]
+    public void Reports_the_text_only_once_it_was_sent()
+    {
+        var w = new World();
+        var sent = new List<string>();
+        w.C.Sent += sent.Add;
+        w.Answers.Enqueue(new(SendStatus.Unreachable, "Can't reach the server"));
+        w.C.OnCopy(VexasLocal);
+        Assert.Empty(sent);
+        w.C.OnCopy(VexasLocal);
+        Assert.Equal([VexasLocal], sent);
     }
 
     [Fact]
@@ -187,7 +200,7 @@ public class CoordinatorTests
     {
         var w = new World();
         w.C.OnCopy(VexasLocal);
-        w.Pass(15);
+        w.Pass(4);
         w.C.OnCopy(VexasLocal); // in Kedama by now, but the log still says Tama
         Assert.Single(w.Sent);
         w.Pass(1);
