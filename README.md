@@ -10,9 +10,11 @@ system. No pasting into the browser.
    [Releases](https://github.com/Coop25/eve-threat-tray/releases) and run it.
    It is not code-signed, so Windows may warn you the first time: **More info**,
    then **Run anyway**. Each release has a SHA-256 file to check the download.
-2. On your threat server, open **Profile**, create a token and press **Copy for
-   desktop app**.
-3. In Local Threat, press **Connect from clipboard**.
+2. On your threat server, open **Profile** and create a token.
+3. In Local Threat, enter your **server address** (for example
+   `threat.example.com`) and the **token**, then press **Connect**. Or press
+   **Copy for desktop app** on the Profile page and **Connect from clipboard** in
+   the app, which fills in both. Change them later under Settings.
 4. In EVE's chat settings, keep **Log chat to file** on. The system comes from
    those logs.
 

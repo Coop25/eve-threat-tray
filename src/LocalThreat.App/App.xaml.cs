@@ -125,6 +125,14 @@ public partial class App : Application
         _window.Activate();
     }
 
+    /// <summary>Connects to a typed address and token; returns what is wrong with them, or null.</summary>
+    internal string? Connect(string address, string token)
+    {
+        if (Connection.FromInput(address, token, out var error) is not { } connection) return error;
+        Coordinator.Connect(connection);
+        return null;
+    }
+
     /// <summary>Connects from the clipboard; returns what went wrong, or null.</summary>
     internal async Task<string?> ConnectFromClipboardAsync()
     {
@@ -132,7 +140,7 @@ public partial class App : Application
         if (!Connection.TryParse(text, out var connection))
             return text?.TrimStart().StartsWith(Connection.Prefix, StringComparison.Ordinal) == true
                 ? "That connection string can't be used. The server's address must start with https://."
-                : "The clipboard has no connection string. On your server's Profile page, create a token and press Copy for desktop app.";
+                : "The clipboard has no connection string. On your server's Profile page, press Copy for desktop app next to a new token, or fill in the address and token here.";
         Coordinator.Connect(connection);
         try
         {

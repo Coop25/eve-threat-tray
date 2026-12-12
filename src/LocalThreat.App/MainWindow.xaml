@@ -40,10 +40,24 @@
               <TextBlock Style="{StaticResource Head}" Text="CONNECT TO YOUR SERVER"/>
               <Border Style="{StaticResource Row}" Padding="11,10,11,12">
                 <StackPanel>
-                  <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" LineHeight="24"><Run Text="1.  Open "/><Run Foreground="{StaticResource Text}" FontWeight="SemiBold" Text="Profile"/><Run Text=" on your threat server"/><LineBreak/><Run Text="2.  Create a token and press "/><Run Foreground="{StaticResource Text}" FontWeight="SemiBold" Text="Copy for desktop app"/><LineBreak/><Run Text="3.  Come back here and press Connect"/></TextBlock>
-                  <Button Style="{StaticResource Primary}" Content="Connect from clipboard" Margin="0,12,0,0" Click="OnConnect"/>
-                  <TextBlock x:Name="ConnectError" Style="{StaticResource Error}" Margin="0,8,0,0" Visibility="Collapsed"/>
+                  <Label Content="Server address" Target="{Binding ElementName=AddressBox}"/>
+                  <TextBox x:Name="AddressBox"/>
+                  <TextBlock Style="{StaticResource Small}" Text="For example threat.example.com" Margin="0,3,0,10"/>
+                  <Label Content="Token" Target="{Binding ElementName=TokenBox}"/>
+                  <PasswordBox x:Name="TokenBox"/>
+                  <TextBlock Style="{StaticResource Small}" Text="Create one on your server's Profile page" Margin="0,3,0,0"/>
+                  <TextBlock x:Name="ConnectError" Style="{StaticResource Error}" Margin="0,10,0,0" Visibility="Collapsed"/>
+                  <DockPanel Margin="0,12,0,0">
+                    <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Padding="12,9" Margin="8,0,0,0" Click="OnCancelConnect"/>
+                    <Button Style="{StaticResource Primary}" Content="Connect" IsDefault="True" Click="OnConnect"/>
+                  </DockPanel>
                 </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Row}">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="Connect from clipboard" Margin="10,0,0,0" Click="OnConnectFromClipboard"/>
+                  <TextBlock Style="{StaticResource Small}" VerticalAlignment="Center" Text="Pressed Copy for desktop app on the Profile page?"/>
+                </DockPanel>
               </Border>
             </StackPanel>
           </Border>
@@ -61,9 +75,8 @@
                 </DockPanel>
                 <Border x:Name="Reconnect" Style="{StaticResource Row}">
                   <StackPanel>
-                    <TextBlock Style="{StaticResource Small}" Text="Create a new token on your Profile page, press Copy for desktop app, then reconnect."/>
-                    <Button Style="{StaticResource Primary}" Content="Reconnect from clipboard" Margin="0,8,0,0" Click="OnConnect"/>
-                    <TextBlock x:Name="ReconnectError" Style="{StaticResource Error}" Margin="0,8,0,0" Visibility="Collapsed"/>
+                    <TextBlock Style="{StaticResource Small}" Text="Create a new token on your server's Profile page, then reconnect."/>
+                    <Button Style="{StaticResource Primary}" Content="Reconnect" Margin="0,8,0,0" Click="OnChangeServer"/>
                   </StackPanel>
                 </Border>
               </StackPanel>
@@ -116,10 +129,11 @@
                 <TextBlock Style="{StaticResource Head}" Text="SERVER"/>
                 <Border Style="{StaticResource Row}">
                   <DockPanel>
-                    <Button DockPanel.Dock="Right" Content="Disconnect" Margin="10,0,0,0" Click="OnDisconnect"/>
+                    <Button DockPanel.Dock="Right" Content="Disconnect" Margin="8,0,0,0" Click="OnDisconnect"/>
+                    <Button DockPanel.Dock="Right" Content="Change…" AutomationProperties.Name="Change server" Margin="10,0,0,0" Click="OnChangeServer"/>
                     <StackPanel VerticalAlignment="Center">
                       <TextBlock x:Name="SettingsHost" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Style="{StaticResource Small}" Text="Token stored encrypted on this PC"/>
+                      <TextBlock Style="{StaticResource Small}" Text="Token stored encrypted"/>
                     </StackPanel>
                   </DockPanel>
                 </Border>

@@ -12,6 +12,7 @@ public partial class MainWindow : Window
 {
     private readonly App _app;
     private bool _picking;
+    private bool _changingServer;
 
     public MainWindow(App app)
     {
@@ -28,11 +29,13 @@ public partial class MainWindow : Window
         var config = _app.Config;
         var connected = config.Connection is not null;
         var settings = SettingsTab.IsChecked == true;
-        Show(Tabs, connected);
-        Show(ConnectPage, !connected);
-        Show(HomePage, connected && !settings);
-        Show(SettingsPage, connected && settings);
-        if (!connected) return;
+        var form = !connected || _changingServer;
+        Show(Tabs, !form);
+        Show(ConnectPage, form);
+        Show(CancelButton, connected);
+        Show(HomePage, !form && !settings);
+        Show(SettingsPage, !form && settings);
+        if (form) return;
 
         var host = config.Connection!.Host;
         var (status, color) = config.Paused is { } why ? ("Paused: " + char.ToLowerInvariant(why[0]) + why[1..], "Danger")
@@ -136,14 +139,37 @@ public partial class MainWindow : Window
         Scroll.ScrollToTop();
     }
 
-    private async void OnConnect(object sender, RoutedEventArgs e)
+    private void OnConnect(object sender, RoutedEventArgs e) => AfterConnect(_app.Connect(AddressBox.Text, TokenBox.Password));
+
+    private async void OnConnectFromClipboard(object sender, RoutedEventArgs e) => AfterConnect(await _app.ConnectFromClipboardAsync());
+
+    private void AfterConnect(string? error)
     {
-        var error = await _app.ConnectFromClipboardAsync();
-        foreach (var box in new[] { ConnectError, ReconnectError })
-        {
-            box.Text = error ?? "";
-            Show(box, error is not null);
-        }
+        ConnectError.Text = error ?? "";
+        Show(ConnectError, error is not null);
+        if (error is not null) return;
+        HomeTab.IsChecked = true;
+        CloseForm();
+    }
+
+    /// <summary>Opens the form for another server or a new token; the current one stays until Connect.</summary>
+    private void OnChangeServer(object sender, RoutedEventArgs e)
+    {
+        _changingServer = true;
+        AddressBox.Text = _app.Config.Connection!.Page.GetLeftPart(UriPartial.Authority);
+        Render();
+        TokenBox.Focus();
+    }
+
+    private void OnCancelConnect(object sender, RoutedEventArgs e) => CloseForm();
+
+    private void CloseForm()
+    {
+        _changingServer = false;
+        AddressBox.Clear();
+        TokenBox.Clear();
+        Show(ConnectError, false);
+        Render();
     }
 
     private void OnDisconnect(object sender, RoutedEventArgs e)

@@ -37,6 +37,38 @@ public sealed class ConnectionAndConfigTests : IDisposable
     [InlineData("local-threat:v1:file:///c:/x#t")]
     public void Refuses_other_strings(string? text) => Assert.False(Connection.TryParse(text, out _));
 
+    [Theory]
+    [InlineData("threat.example.com")]
+    [InlineData(" https://threat.example.com/ ")]
+    [InlineData("https://threat.example.com/profile")]
+    [InlineData("https://threat.example.com/api/v1/scans")]
+    public void Accepts_the_address_however_it_is_typed(string address)
+    {
+        var c = Connection.FromInput(address, " tok\n", out var error);
+        Assert.Equal(("", "https://threat.example.com/api/v1/scans", "tok"), (error, c?.Endpoint.AbsoluteUri, c?.Token));
+    }
+
+    [Fact]
+    public void Accepts_a_port_localhost_and_a_pasted_connection_string()
+    {
+        Assert.Equal("https://threat.example.com:8443/api/v1/scans", Connection.FromInput("threat.example.com:8443", "t", out _)?.Endpoint.AbsoluteUri);
+        Assert.Equal("http://localhost:8080/api/v1/scans", Connection.FromInput("http://localhost:8080", "t", out _)?.Endpoint.AbsoluteUri);
+        Assert.Equal("abc", Connection.FromInput("local-threat:v1:https://threat.example.com/api/v1/scans#abc", "", out _)?.Token);
+    }
+
+    [Theory]
+    [InlineData("", "t", "address")]
+    [InlineData("not a server", "t", "not a server address")]
+    [InlineData("ftp://threat.example.com", "t", "not a server address")]
+    [InlineData("http://threat.example.com", "t", "https://")]
+    [InlineData("threat.example.com", " ", "Enter your token")]
+    [InlineData("threat.example.com", "two words", "token can't be used")]
+    public void Says_what_is_wrong_with_the_input(string address, string token, string says)
+    {
+        Assert.Null(Connection.FromInput(address, token, out var error));
+        Assert.Contains(says, error);
+    }
+
     [Fact]
     public void Config_round_trips_with_the_token_encrypted()
     {
