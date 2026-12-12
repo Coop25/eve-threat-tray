@@ -159,6 +159,54 @@ public class CoordinatorTests
         Assert.Single(w.Sent);
     }
 
+    [Fact]
+    public void A_jump_in_the_same_second_as_the_copy_is_left_alone()
+    {
+        var w = new World();
+        w.Time.Advance(TimeSpan.FromMilliseconds(200));
+        w.C.OnCopy(VexasLocal);
+        w.Systems["Vexa Morrow"] = new("Kedama", new DateTime(2026, 12, 12, 15, 0, 0, DateTimeKind.Utc));
+        w.Pass(10);
+        Assert.Single(w.Sent);
+    }
+
+    [Fact]
+    public void Another_capsuleers_copy_does_not_stop_the_correction()
+    {
+        var w = new World();
+        w.C.OnCopy(VexasLocal);
+        w.Pass(1);
+        w.C.OnCopy("Korrin Thale\nRusk Tannen");
+        w.Systems["Vexa Morrow"] = new("Kedama", w.Time.GetUtcNow().UtcDateTime.AddSeconds(-3));
+        w.Pass(10);
+        Assert.Equal(["Tama", "Nourvukaiken", "Kedama"], w.Sent.Select(s => s.System));
+    }
+
+    [Fact]
+    public void The_same_list_copied_after_a_jump_gets_the_new_system()
+    {
+        var w = new World();
+        w.C.OnCopy(VexasLocal);
+        w.Pass(15);
+        w.C.OnCopy(VexasLocal); // in Kedama by now, but the log still says Tama
+        Assert.Single(w.Sent);
+        w.Pass(1);
+        w.Systems["Vexa Morrow"] = new("Kedama", w.Time.GetUtcNow().UtcDateTime.AddSeconds(-3));
+        w.Pass(10);
+        Assert.Equal(["Tama", "Kedama"], w.Sent.Select(s => s.System));
+    }
+
+    [Fact]
+    public void Disconnecting_drops_a_scan_waiting_for_its_retry()
+    {
+        var w = new World();
+        w.Answers.Enqueue(new(SendStatus.Busy, "Server busy, scan dropped", RetryAfter: TimeSpan.FromSeconds(5)));
+        w.C.OnHotkey("One One");
+        w.C.Disconnect();
+        w.Pass(10);
+        Assert.Single(w.Sent);
+    }
+
     [Theory]
     [InlineData(SendStatus.Unauthorized)]
     [InlineData(SendStatus.Forbidden)]
@@ -228,6 +276,19 @@ public class CoordinatorTests
         w.Hold = null;
         hold.SetResult(new(SendStatus.Delivered));
         Assert.Equal(["One One", "Three Three"], w.Sent.Select(s => s.Text));
+    }
+
+    [Fact]
+    public void Waiting_scans_of_two_capsuleers_are_both_sent()
+    {
+        var w = new World { Hold = new() };
+        var hold = w.Hold;
+        w.C.OnHotkey("One One");
+        w.C.OnCopy(VexasLocal);
+        w.C.OnCopy("Korrin Thale\nRusk Tannen");
+        w.Hold = null;
+        hold.SetResult(new(SendStatus.Delivered));
+        Assert.Equal([null, "Vexa Morrow", "Korrin Thale"], w.Sent.Select((s, i) => i == 0 ? null : s.Character));
     }
 
     [Fact]

@@ -42,7 +42,8 @@ internal sealed class MessageWindow : IDisposable
     /// <summary>The clipboard's text; null when there is none, it is marked private, or it stays locked.</summary>
     public static async Task<string?> ReadTextAsync()
     {
-        for (var attempt = 0; attempt < 8; attempt++)
+        // WPF itself already retries for about a second, blocking; don't stack many of those.
+        for (var attempt = 0; attempt < 2; attempt++)
         {
             try
             {
@@ -52,7 +53,7 @@ internal sealed class MessageWindow : IDisposable
             }
             catch (Exception e) when (e is ExternalException or OutOfMemoryException)
             {
-                await Task.Delay(40); // another program has it open
+                await Task.Delay(250); // another program has it open
             }
         }
         return null;

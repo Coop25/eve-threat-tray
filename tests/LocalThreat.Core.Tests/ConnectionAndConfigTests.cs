@@ -56,6 +56,18 @@ public sealed class ConnectionAndConfigTests : IDisposable
         Assert.Equal("F9", other.Hotkey);
     }
 
+    [Fact]
+    public async Task A_briefly_locked_config_is_waited_for()
+    {
+        var store = new ConfigStore(_dir, new Xor(7));
+        store.Save(new AppConfig { Hotkey = "F9" });
+        var held = new FileStream(Path.Combine(_dir, "config.json"), FileMode.Open, FileAccess.Read, FileShare.None);
+        var load = Task.Run(store.Load);
+        await Task.Delay(250);
+        held.Dispose();
+        Assert.Equal("F9", (await load).Hotkey);
+    }
+
     [Theory]
     [InlineData("{ not json")]
     [InlineData("null")]

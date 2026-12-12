@@ -33,7 +33,7 @@ public sealed class Coordinator
     private readonly List<RecentScan> _recent = [];
     private readonly Dictionary<string, DateTimeOffset> _sent = [];
     private DateTimeOffset? _openedAt;
-    private int _scan;
+    private readonly Dictionary<string, object> _watched = new(StringComparer.OrdinalIgnoreCase); // capsuleer -> their newest copy
 
     public Coordinator(AppConfig config, IEveClients clients, Func<ISystemSource> systems, IScanSender sender, TimeProvider time)
     {
@@ -71,7 +71,7 @@ public sealed class Coordinator
         _config.Paused = null;
         Unreachable = false;
         _openedAt = null;
-        _scan++;
+        _watched.Clear();
         _sent.Clear();
         _queue.Clear();
         ConfigChanged?.Invoke();
@@ -107,9 +107,10 @@ public sealed class Coordinator
         var system = client is null ? null : _systems().Current(client.Name, client.StartedUtc)?.System;
         var request = new ScanRequest(text, names, system, client?.Name);
         foreach (var old in _sent.Where(s => at - s.Value >= DedupFor).Select(s => s.Key).ToList()) _sent.Remove(old);
-        if (dedup && _sent.ContainsKey(Key(request))) return;
-        Enqueue(request, at);
-        if (client is not null) _ = CorrectAsync(request, client, at, ++_scan);
+        if (!dedup || !_sent.ContainsKey(Key(request))) Enqueue(request, at);
+        // A repeat is watched too: the same list copied right after a jump only
+        // looks like a repeat until the log catches up.
+        if (client is not null) _ = CorrectAsync(request, client, at);
     }
 
     private void Enqueue(ScanRequest request, DateTimeOffset at)
@@ -119,17 +120,21 @@ public sealed class Coordinator
     }
 
     /// <summary>
-    /// EVE can log a jump late. If a system line turns up that is no newer than
-    /// the copy, the list went out with the old system: send it again.
+    /// EVE can log a jump late. If a system line turns up that is older than the
+    /// copy, the list went out with the old system: send it again. Log times are
+    /// whole seconds, so a jump in the same second as the copy does not count.
     /// </summary>
-    private async Task CorrectAsync(ScanRequest sent, EveClient client, DateTimeOffset copied, int scan)
+    private async Task CorrectAsync(ScanRequest sent, EveClient client, DateTimeOffset copied)
     {
+        var watch = _watched[client.Name] = new object();
+        var copiedSecond = copied.UtcDateTime.AddTicks(-(copied.UtcTicks % TimeSpan.TicksPerSecond));
         while (_time.GetUtcNow() - copied < CorrectFor)
         {
             await Task.Delay(CorrectEvery, _time);
-            if (scan != _scan || _config.Connection is null || _config.Paused is not null) return;
+            if (_watched.GetValueOrDefault(client.Name) != watch || _config.Connection is null || _config.Paused is not null) return;
             if (_systems().Current(client.Name, client.StartedUtc) is not { } now || now.System == sent.System) continue;
-            if (now.Utc <= copied.UtcDateTime) Enqueue(sent with { System = now.System }, copied);
+            var corrected = sent with { System = now.System };
+            if (now.Utc < copiedSecond && !_sent.ContainsKey(Key(corrected))) Enqueue(corrected, copied);
             return;
         }
     }

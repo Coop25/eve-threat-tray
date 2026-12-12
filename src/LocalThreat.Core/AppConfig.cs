@@ -42,7 +42,7 @@ public sealed class ConfigStore(string dir, ISecretProtector protector)
     {
         var c = new AppConfig();
         Stored? s;
-        try { s = JsonSerializer.Deserialize<Stored>(File.ReadAllText(FilePath), Json); }
+        try { s = JsonSerializer.Deserialize<Stored>(ReadFile(), Json); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return c; }
         if (s is null) return c;
         c.AutoSend = s.AutoSend ?? c.AutoSend;
@@ -67,6 +67,16 @@ public sealed class ConfigStore(string dir, ISecretProtector protector)
             // Encrypted by another Windows user or PC: connect again.
         }
         return c;
+    }
+
+    /// <summary>Waits out a short lock (antivirus, backup), so the token is not lost to it.</summary>
+    private string ReadFile()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return File.ReadAllText(FilePath); }
+            catch (IOException e) when (e is not (FileNotFoundException or DirectoryNotFoundException) && attempt < 20) { Thread.Sleep(100); }
+        }
     }
 
     public void Save(AppConfig c)

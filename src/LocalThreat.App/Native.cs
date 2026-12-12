@@ -7,6 +7,7 @@ internal static partial class Native
     public const int WmClipboardUpdate = 0x031D;
     public const int WmHotkey = 0x0312;
     public const uint ModNoRepeat = 0x4000;
+    public const int AnyProcess = -1;
     private const uint ProcessQueryLimitedInformation = 0x1000;
 
     public delegate bool EnumWindowsProc(nint hwnd, nint lParam);
@@ -20,6 +21,10 @@ internal static partial class Native
 
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool AllowSetForegroundWindow(int processId);
 
     [LibraryImport("user32.dll")]
     public static partial uint GetWindowThreadProcessId(nint hwnd, out uint pid);

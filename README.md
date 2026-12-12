@@ -23,6 +23,8 @@ Needs 64-bit Windows 10 or 11 and an eve-threat-server you can sign in to.
 - **Copy Local:** click a name in Local, press Ctrl+A, then Ctrl+C.
 - **Hotkey:** Ctrl+Alt+L sends whatever list of names is on the clipboard. Pick
   other keys in Settings.
+  If you type with AltGr, pick keys without Ctrl+Alt: Windows treats them as the
+  same, so Ctrl+Alt+L is also AltGr+L (ł on a Polish keyboard).
 - Both can be switched off, in the window or from the tray icon.
 
 Right after a jump EVE may log the new system a moment late. The app then sends

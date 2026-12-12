@@ -48,6 +48,7 @@ public partial class App : Application
         _single = new Mutex(true, @"Local\" + id, out var first);
         if (!first)
         {
+            Native.AllowSetForegroundWindow(Native.AnyProcess);
             _showSignal.Set(); // the running one comes to the front
             Shutdown();
             return;
@@ -104,8 +105,8 @@ public partial class App : Application
         var poll = new DispatcherTimer { Interval = PollEvery };
         poll.Tick += (_, _) =>
         {
+            Eve.Snapshot(); // always: it tracks which client was last in front
             if (_window.IsVisible) _window.Render();
-            else Eve.Snapshot();
         };
         poll.Start();
         ThreadPool.RegisterWaitForSingleObject(_showSignal, (_, _) => Dispatcher.BeginInvoke(ShowWindow), null, Timeout.Infinite, false);
