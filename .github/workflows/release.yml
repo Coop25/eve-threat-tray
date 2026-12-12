@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the .exe
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Check that the tag matches the version
+        run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" Directory.Build.props
+      - name: Test
+        run: dotnet test -c Release
+      - name: Publish
+        run: |
+          dotnet publish src/LocalThreat.App -c Release -o out
+          mv out/eve-threat-tray.exe "eve-threat-tray-$GITHUB_REF_NAME.exe"
+          sha256sum "eve-threat-tray-$GITHUB_REF_NAME.exe" > "eve-threat-tray-$GITHUB_REF_NAME.exe.sha256"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" eve-threat-tray-v* --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

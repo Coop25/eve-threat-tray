@@ -4,6 +4,7 @@
     <Project Path="src/LocalThreat.Core/LocalThreat.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/LocalThreat.App.Tests/LocalThreat.App.Tests.csproj" />
     <Project Path="tests/LocalThreat.Core.Tests/LocalThreat.Core.Tests.csproj" />
   </Folder>
 </Solution>
